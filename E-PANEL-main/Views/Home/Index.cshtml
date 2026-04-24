@@ -1,0 +1,114 @@
+@model HomeIndexViewModel
+@{
+    ViewData["Title"] = "Feed";
+}
+
+<div class="page-header page-header-highlight panel-card d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+        <h1 class="h3 page-title">Feed da ETEC @Model.EtecNumber</h1>
+        <p class="text-secondary mb-0">Posts da sua unidade, ordenados por relevância.</p>
+    </div>
+    <a asp-controller="Posts" asp-action="Create" class="btn btn-primary px-4">Criar postagem</a>
+</div>
+
+<div class="row g-3 g-xl-4 feed-grid">
+    <section class="col-lg-8 feed-column">
+        <h2 class="h5 section-title">Comunidade</h2>
+        @if (!Model.FeedPosts.Any())
+        {
+            <div class="empty-state panel-card">
+                <h3 class="empty-state-title">Sua comunidade ainda está em silêncio</h3>
+                <p class="empty-state-text">Seja a primeira pessoa a compartilhar algo.</p>
+            </div>
+        }
+        else
+        {
+            @foreach (var post in Model.FeedPosts)
+            {
+                <article class="card panel-card feed-card mb-3">
+                    <div class="card-body">
+                        <div class="feed-item-layout d-flex gap-3">
+                            <div class="vote-controls text-center" data-url="@Url.Action("Vote", "Posts")" data-id="@post.Id">
+                                <button type="button" class="btn btn-sm vote-btn @(post.CurrentUserVote == 1 ? "btn-success" : "btn-outline-success")" data-value="1">▲</button>
+                                <div class="fw-semibold score-value">@post.Score</div>
+                                <button type="button" class="btn btn-sm vote-btn @(post.CurrentUserVote == -1 ? "btn-danger" : "btn-outline-danger")" data-value="-1">▼</button>
+                            </div>
+                            <div class="flex-grow-1 feed-content">
+                                <a asp-controller="Posts" asp-action="Details" asp-route-id="@post.Id" class="post-title-link">
+                                    <h3 class="h5 mb-2">@post.Title</h3>
+                                </a>
+                                <div class="post-content text-secondary">@post.Content</div>
+                                <div class="meta-line d-flex align-items-center flex-wrap gap-2 mt-1">
+                                    <a asp-controller="Account" asp-action="PublicProfile" asp-route-id="@post.AuthorId" class="post-author-link d-inline-flex align-items-center gap-1">
+                                        <span class="avatar avatar-sm">
+                                            @if (!string.IsNullOrWhiteSpace(post.AuthorAvatarPath))
+                                            {
+                                                <img src="@post.AuthorAvatarPath" alt="@post.AuthorName" />
+                                            }
+                                            else
+                                            {
+                                                <span>@post.AuthorName.Trim()[0].ToString().ToUpperInvariant()</span>
+                                            }
+                                        </span>
+                                        <span>@post.AuthorName</span>
+                                    </a>
+                                    <span class="text-muted">•</span>
+                                    <span class="text-muted">@post.CreatedAt.LocalDateTime.ToString("dd/MM/yyyy HH:mm")</span>
+                                    <span class="text-muted">•</span>
+                                    <a asp-controller="Posts" asp-action="Details" asp-route-id="@post.Id" class="post-comment-link">💬 Comentar</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            }
+        }
+    </section>
+
+    <aside class="col-lg-4 notices-column">
+        <h2 class="h5 section-title">Avisos e eventos</h2>
+        @if (!Model.NoticePosts.Any())
+        {
+            <div class="empty-state panel-card empty-state-muted">
+                <h3 class="empty-state-title">Nenhum aviso no momento</h3>
+                <p class="empty-state-text mb-0">Quando houver novidades ou avisos, você os verá aqui.</p>
+            </div>
+        }
+        else
+        {
+            @foreach (var notice in Model.NoticePosts)
+            {
+                var badgeClass = notice.PostType == PostType.Event ? "badge-event" : "badge-notice";
+                var badgeText = notice.PostType == PostType.Event ? "Evento" : "Aviso";
+                <article class="card panel-card notice-card notice-feed-card mb-3">
+                    <div class="card-body">
+                        <div class="flex-grow-1 feed-content">
+                            <span class="badge custom-badge @badgeClass mb-2">@badgeText</span>
+                            <a asp-controller="Posts" asp-action="Details" asp-route-id="@notice.Id" class="post-title-link">
+                                <h3 class="h6 mb-1">@notice.Title</h3>
+                            </a>
+                            <p class="post-content text-secondary mb-1">@notice.Content</p>
+                            <div class="meta-line d-flex align-items-center flex-wrap gap-2 mt-1">
+                                <a asp-controller="Account" asp-action="PublicProfile" asp-route-id="@notice.AuthorId" class="post-author-link d-inline-flex align-items-center gap-1">
+                                    <span class="avatar avatar-xs">
+                                        @if (!string.IsNullOrWhiteSpace(notice.AuthorAvatarPath))
+                                        {
+                                            <img src="@notice.AuthorAvatarPath" alt="@notice.AuthorName" />
+                                        }
+                                        else
+                                        {
+                                            <span>@notice.AuthorName.Trim()[0].ToString().ToUpperInvariant()</span>
+                                        }
+                                    </span>
+                                    <span>@notice.AuthorName</span>
+                                </a>
+                                <span class="text-muted">•</span>
+                                <span class="text-muted">@notice.CreatedAt.LocalDateTime.ToString("dd/MM/yyyy HH:mm")</span>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            }
+        }
+    </aside>
+</div>

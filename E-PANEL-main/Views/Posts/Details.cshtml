@@ -1,0 +1,197 @@
+@model PostDetailsViewModel
+@using E_PANEL.Models
+@{
+    ViewData["Title"] = Model.Title;
+    var postTypeBadge = Model.PostType switch
+    {
+        PostType.Announcement => ("badge-notice", "Aviso"),
+        PostType.Event => ("badge-event", "Evento"),
+        _ => ("", "")
+    };
+    var authorInitial = !string.IsNullOrWhiteSpace(Model.AuthorName)
+        ? Model.AuthorName.Trim()[0].ToString().ToUpperInvariant()
+        : "U";
+}
+
+<div class="mb-3">
+    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary btn-sm px-3">← Voltar ao feed</a>
+</div>
+
+<div class="row g-3 g-xl-4 details-layout">
+    <div class="col-lg-8">
+
+        @* Post principal *@
+        <article class="card panel-card details-post-card mb-3">
+            <div class="card-body">
+                @if (Model.PostType != PostType.Regular)
+                {
+                    <span class="badge custom-badge @postTypeBadge.Item1 mb-2">@postTypeBadge.Item2</span>
+                }
+                <h1 class="details-post-title">@Model.Title</h1>
+
+                <div class="details-author-row d-flex align-items-center flex-wrap gap-2 mb-3">
+                    <a asp-controller="Account" asp-action="PublicProfile" asp-route-id="@Model.AuthorId" class="details-author-link d-inline-flex align-items-center gap-2">
+                        <span class="avatar avatar-xl">
+                            @if (!string.IsNullOrWhiteSpace(Model.AuthorAvatarPath))
+                            {
+                                <img src="@Model.AuthorAvatarPath" alt="Foto de @Model.AuthorName" />
+                            }
+                            else
+                            {
+                                <span>@authorInitial</span>
+                            }
+                        </span>
+                        <span class="details-author-name">@Model.AuthorName</span>
+                    </a>
+                    <span class="text-muted small">•</span>
+                    <span class="text-muted small">@Model.CreatedAt.LocalDateTime.ToString("dd/MM/yyyy 'às' HH:mm")</span>
+                    @if (Model.PostType == PostType.Regular)
+                    {
+                        <span class="text-muted small">•</span>
+                        <span class="details-score-badge">
+                            <span>↑</span> @Model.Score
+                        </span>
+                    }
+                </div>
+
+                <div class="details-post-body post-content">@Model.Content</div>
+            </div>
+        </article>
+
+        @* Reações emoji *@
+        <div class="card panel-card details-reactions-card mb-3">
+            <div class="card-body">
+                <h2 class="h6 section-title mb-3">Reações</h2>
+                <div class="reactions-grid">
+                    @foreach (var reaction in Model.Reactions)
+                    {
+                        <form asp-controller="Posts" asp-action="React" asp-route-id="@Model.Id" method="post" class="reaction-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="emoji" value="@reaction.Emoji" />
+                            <button type="submit"
+                                    class="reaction-btn @(reaction.IsSelectedByCurrentUser ? "reaction-btn--active" : "")"
+                                    title="@(reaction.IsSelectedByCurrentUser ? "Remover reação" : "Reagir com " + reaction.Emoji)">
+                                <span class="reaction-emoji">@reaction.Emoji</span>
+                                @if (reaction.Count > 0)
+                                {
+                                    <span class="reaction-count">@reaction.Count</span>
+                                }
+                            </button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @* Comentários *@
+        <div class="card panel-card details-comments-card">
+            <div class="card-body">
+                <h2 class="h6 section-title mb-3">
+                    Comentários
+                    @if (Model.Comments.Count > 0)
+                    {
+                        <span class="comments-count-badge">@Model.Comments.Count</span>
+                    }
+                </h2>
+
+                @* Formulário para novo comentário *@
+                <form asp-controller="Posts" asp-action="AddComment" asp-route-id="@Model.Id" method="post" class="comment-compose mb-4" data-single-submit="true">
+                    @Html.AntiForgeryToken()
+                    <div class="comment-compose-inner">
+                        <textarea name="content"
+                                  class="form-control comment-textarea"
+                                  rows="3"
+                                  placeholder="Escreva um comentário..."
+                                  maxlength="1200"
+                                  required></textarea>
+                        <div class="comment-compose-actions mt-2">
+                            <button type="submit" class="btn btn-primary btn-sm px-4" data-loading-text="Enviando...">Comentar</button>
+                            <span class="text-muted small ms-2">Máx. 1200 caracteres</span>
+                        </div>
+                    </div>
+                </form>
+
+                @* Lista de comentários *@
+                @if (!Model.Comments.Any())
+                {
+                    <div class="empty-state-comments">
+                        <p class="text-muted mb-0">Nenhum comentário ainda. Seja o primeiro!</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="comments-list">
+                        @foreach (var comment in Model.Comments)
+                        {
+                            var commentInitial = !string.IsNullOrWhiteSpace(comment.AuthorName)
+                                ? comment.AuthorName.Trim()[0].ToString().ToUpperInvariant()
+                                : "U";
+                            <div class="comment-item">
+                                <a asp-controller="Account" asp-action="PublicProfile" asp-route-id="@comment.AuthorId" class="comment-avatar-link flex-shrink-0">
+                                    <span class="avatar avatar-lg">
+                                        @if (!string.IsNullOrWhiteSpace(comment.AuthorAvatarPath))
+                                        {
+                                            <img src="@comment.AuthorAvatarPath" alt="Foto de @comment.AuthorName" />
+                                        }
+                                        else
+                                        {
+                                            <span>@commentInitial</span>
+                                        }
+                                    </span>
+                                </a>
+                                <div class="comment-body flex-grow-1">
+                                    <div class="comment-header d-flex align-items-center flex-wrap gap-2 mb-1">
+                                        <a asp-controller="Account" asp-action="PublicProfile" asp-route-id="@comment.AuthorId" class="comment-author-name">@comment.AuthorName</a>
+                                        <span class="text-muted small">@comment.CreatedAt.LocalDateTime.ToString("dd/MM/yyyy HH:mm")</span>
+                                    </div>
+                                    <p class="comment-text mb-0">@comment.Content</p>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+    </div>
+
+    @* Sidebar lateral *@
+    <aside class="col-lg-4">
+        <div class="card panel-card details-sidebar-card mb-3">
+            <div class="card-body">
+                <h3 class="h6 section-title mb-3">Sobre o autor</h3>
+                <a asp-controller="Account" asp-action="PublicProfile" asp-route-id="@Model.AuthorId" class="sidebar-author-link d-flex align-items-center gap-3">
+                    <span class="avatar avatar-xxl">
+                        @if (!string.IsNullOrWhiteSpace(Model.AuthorAvatarPath))
+                        {
+                            <img src="@Model.AuthorAvatarPath" alt="Foto de @Model.AuthorName" />
+                        }
+                        else
+                        {
+                            <span>@authorInitial</span>
+                        }
+                    </span>
+                    <div>
+                        <div class="sidebar-author-name">@Model.AuthorName</div>
+                        <div class="text-muted small">Ver perfil →</div>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        @if (Model.PostType == PostType.Regular)
+        {
+            <div class="card panel-card details-sidebar-card">
+                <div class="card-body">
+                    <h3 class="h6 section-title mb-3">Pontuação</h3>
+                    <div class="vote-controls mx-auto" style="width: fit-content; flex-direction: row; border-radius: 999px; padding: .25rem .5rem; gap: .25rem;"
+                         data-url="@Url.Action("Vote", "Posts")" data-id="@Model.Id">
+                        <button type="button" class="btn btn-sm vote-btn btn-outline-success" data-value="1">▲</button>
+                        <div class="fw-semibold score-value px-2">@Model.Score</div>
+                        <button type="button" class="btn btn-sm vote-btn btn-outline-danger" data-value="-1">▼</button>
+                    </div>
+                </div>
+            </div>
+        }
+    </aside>
+</div>

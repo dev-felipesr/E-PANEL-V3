@@ -1,0 +1,174 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "Meu perfil";
+    var roleLabel = Model.IsProfessor ? "Professor(a)" : "Aluno(a)";
+}
+
+<div class="page-header page-header-highlight panel-card d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+        <h1 class="h3 page-title">Meu perfil</h1>
+    </div>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary px-4">Voltar ao feed</a>
+</div>
+
+<div class="row g-3 g-xl-4 profile-layout">
+    <aside class="col-lg-4">
+        <article class="card panel-card profile-summary-card mb-3">
+            <div class="card-body">
+                <div class="avatar avatar-hero mx-auto mb-3" aria-hidden="true">
+                    @if (!string.IsNullOrWhiteSpace(Model.AvatarPath))
+                    {
+                        <img src="@Model.AvatarPath" alt="Foto de perfil de @Model.FullName" />
+                    }
+                    else
+                    {
+                        <span>@Model.Initial</span>
+                    }
+                </div>
+                <h2 class="h5 mb-1">@Model.FullName</h2>
+                <p class="text-secondary profile-role-line mb-2">@roleLabel • ETEC @Model.EtecNumber</p>
+                @if (!string.IsNullOrWhiteSpace(Model.Bio))
+                {
+                    <p class="profile-bio-preview mb-0">@Model.Bio</p>
+                }
+                else
+                {
+                    <p class="profile-bio-preview profile-bio-empty mb-0">Adicione uma biografia para se apresentar na comunidade.</p>
+                }
+            </div>
+        </article>
+
+        <article class="card panel-card profile-summary-card">
+            <div class="card-body">
+                <h3 class="h6 mb-3">Resumo de atividade</h3>
+                <div class="profile-metric-grid">
+                    <div class="profile-metric">
+                        <strong>@Model.Posts.Count</strong>
+                        <span>Postagens</span>
+                    </div>
+                    <div class="profile-metric">
+                        <strong>@Model.Complaints.Count</strong>
+                        <span>Reclamações</span>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </aside>
+
+    <section class="col-lg-8">
+        <article class="card panel-card profile-card mb-3">
+            <div class="card-body">
+                <h2 class="h5 mb-3">Editar informações</h2>
+                <form asp-action="Profile" method="post" enctype="multipart/form-data" data-single-submit="true">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="FullName" class="form-label"></label>
+                        <input asp-for="FullName" class="form-control" autocomplete="name" />
+                        <span asp-validation-for="FullName" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control" autocomplete="email" />
+                        <span asp-validation-for="Email" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="EtecNumber" class="form-label"></label>
+                        <input asp-for="EtecNumber" class="form-control" inputmode="numeric" />
+                        <span asp-validation-for="EtecNumber" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Bio" class="form-label"></label>
+                        <textarea asp-for="Bio" class="form-control" rows="4" maxlength="300" placeholder="Conte um pouco sobre você e seus interesses."></textarea>
+                        <span asp-validation-for="Bio" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="AvatarFile" class="form-label"></label>
+                        <input asp-for="AvatarFile" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
+                        <div class="form-text">Formatos aceitos: JPG, PNG ou WEBP (máx. 2 MB).</div>
+                        <span asp-validation-for="AvatarFile" class="text-danger"></span>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.AvatarPath))
+                    {
+                        <div class="form-check mb-3">
+                            <input asp-for="RemoveAvatar" class="form-check-input" />
+                            <label asp-for="RemoveAvatar" class="form-check-label"></label>
+                        </div>
+                    }
+
+                    <button type="submit" class="btn btn-primary" data-loading-text="Salvando...">Salvar alterações</button>
+                </form>
+            </div>
+        </article>
+
+        <article class="card panel-card profile-card mb-3">
+            <div class="card-body">
+                <h2 class="h6 section-title mb-3">Suas postagens</h2>
+                @if (!Model.Posts.Any())
+                {
+                    <div class="alert alert-light border mb-0">Você ainda não publicou nenhuma postagem.</div>
+                }
+                else
+                {
+                    <div class="profile-activity-list">
+                        @foreach (var post in Model.Posts)
+                        {
+                            var postTypeLabel = post.PostType switch
+                            {
+                                PostType.Announcement => "Aviso",
+                                PostType.Event => "Evento",
+                                _ => "Comunidade"
+                            };
+                            <article class="profile-activity-item">
+                                <header class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                    <a asp-controller="Posts" asp-action="Details" asp-route-id="@post.Id" class="profile-activity-title-link">
+                                        <h3 class="profile-activity-title">@post.Title</h3>
+                                    </a>
+                                    <span class="badge custom-badge @(post.PostType == PostType.Event ? "badge-event" : "badge-notice")">@postTypeLabel</span>
+                                </header>
+                                <p class="profile-activity-text">@post.ContentPreview</p>
+                                <small class="text-muted">Pontuação: @post.Score • @post.CreatedAt.LocalDateTime.ToString("dd/MM/yyyy HH:mm")</small>
+                            </article>
+                        }
+                    </div>
+                }
+            </div>
+        </article>
+
+        <article class="card panel-card profile-card">
+            <div class="card-body">
+                <h2 class="h6 section-title mb-3">Suas reclamações</h2>
+                @if (!Model.Complaints.Any())
+                {
+                    <div class="alert alert-light border mb-0">Você ainda não publicou reclamações identificadas.</div>
+                }
+                else
+                {
+                    <div class="profile-activity-list">
+                        @foreach (var complaint in Model.Complaints)
+                        {
+                            <article class="profile-activity-item">
+                                <header class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                    <h3 class="profile-activity-title">@complaint.Title</h3>
+                                    <span class="badge custom-badge badge-notice">Reclamação</span>
+                                </header>
+                                <p class="profile-activity-text">@complaint.ContentPreview</p>
+                                <small class="text-muted">Pontuação: @complaint.Score • @complaint.CreatedAt.LocalDateTime.ToString("dd/MM/yyyy HH:mm")</small>
+                            </article>
+                        }
+                    </div>
+                }
+            </div>
+        </article>
+    </section>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

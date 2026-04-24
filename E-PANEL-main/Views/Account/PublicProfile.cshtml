@@ -1,0 +1,94 @@
+@model PublicProfileViewModel
+@using E_PANEL.Models
+@{
+    ViewData["Title"] = $"Perfil de {Model.FullName}";
+    var roleLabel = Model.IsProfessor ? "Professor(a)" : "Aluno(a)";
+}
+
+<div class="mb-3">
+    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary btn-sm px-3">← Voltar ao feed</a>
+</div>
+
+<div class="row g-3 g-xl-4 profile-layout">
+    <aside class="col-lg-4">
+        <article class="card panel-card profile-summary-card mb-3">
+            <div class="card-body text-center">
+                <div class="avatar avatar-hero mx-auto mb-3" aria-hidden="true">
+                    @if (!string.IsNullOrWhiteSpace(Model.AvatarPath))
+                    {
+                        <img src="@Model.AvatarPath" alt="Foto de perfil de @Model.FullName" />
+                    }
+                    else
+                    {
+                        <span>@Model.Initial</span>
+                    }
+                </div>
+                <h1 class="h5 mb-1">@Model.FullName</h1>
+                <p class="text-secondary profile-role-line mb-2">@roleLabel • ETEC @Model.EtecNumber</p>
+                @if (!string.IsNullOrWhiteSpace(Model.Bio))
+                {
+                    <p class="profile-bio-preview mb-0">@Model.Bio</p>
+                }
+                else
+                {
+                    <p class="profile-bio-preview profile-bio-empty mb-0">Este usuário ainda não adicionou uma biografia.</p>
+                }
+            </div>
+        </article>
+
+        <article class="card panel-card profile-summary-card">
+            <div class="card-body">
+                <h2 class="h6 mb-3">Resumo de atividade</h2>
+                <div class="profile-metric-grid">
+                    <div class="profile-metric">
+                        <strong>@Model.PostCount</strong>
+                        <span>Postagens</span>
+                    </div>
+                    <div class="profile-metric">
+                        <strong>@Model.ComplaintCount</strong>
+                        <span>Reclamações</span>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </aside>
+
+    <section class="col-lg-8">
+        <article class="card panel-card profile-card">
+            <div class="card-body">
+                <h2 class="h6 section-title mb-3">Postagens recentes</h2>
+                @if (!Model.RecentPosts.Any())
+                {
+                    <div class="alert alert-light border mb-0">Este usuário ainda não publicou nenhuma postagem.</div>
+                }
+                else
+                {
+                    <div class="profile-activity-list">
+                        @foreach (var post in Model.RecentPosts)
+                        {
+                            var postTypeLabel = post.PostType switch
+                            {
+                                PostType.Announcement => "Aviso",
+                                PostType.Event => "Evento",
+                                _ => "Comunidade"
+                            };
+                            <article class="profile-activity-item">
+                                <header class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                    <a asp-controller="Posts" asp-action="Details" asp-route-id="@post.Id" class="profile-activity-title-link">
+                                        <h3 class="profile-activity-title">@post.Title</h3>
+                                    </a>
+                                    @if (post.PostType != PostType.Regular)
+                                    {
+                                        <span class="badge custom-badge @(post.PostType == PostType.Event ? "badge-event" : "badge-notice")">@postTypeLabel</span>
+                                    }
+                                </header>
+                                <p class="profile-activity-text">@post.ContentPreview</p>
+                                <small class="text-muted">Pontuação: @post.Score • @post.CreatedAt.LocalDateTime.ToString("dd/MM/yyyy HH:mm")</small>
+                            </article>
+                        }
+                    </div>
+                }
+            </div>
+        </article>
+    </section>
+</div>
